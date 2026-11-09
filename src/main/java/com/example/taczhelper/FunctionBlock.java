@@ -60,7 +60,7 @@ public class FunctionBlock extends Block {
             return InteractionResult.CONSUME;
         }
 
-        SettingsMenu.open(sp, pos);
+        Net.openSettings(sp, pos);
         return InteractionResult.CONSUME;
     }
 }

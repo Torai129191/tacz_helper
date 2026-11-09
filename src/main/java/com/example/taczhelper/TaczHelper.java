@@ -15,5 +15,6 @@ public class TaczHelper {
         ModBlocks.TABS.register(bus);
         ModItems.ITEMS.register(bus);
         ModEntities.ENTITIES.register(bus);
+        Net.init();
     }
 }

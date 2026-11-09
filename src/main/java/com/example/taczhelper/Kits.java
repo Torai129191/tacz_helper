@@ -1,6 +1,9 @@
 package com.example.taczhelper;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -18,23 +21,6 @@ import java.util.List;
 public final class Kits {
     /** この並び順が設定ブロックのキット番号になる */
     public static final List<String> NAMES = List.of("br", "1v1", "none");
-
-    // 銃ID, 弾ID, マガジン弾数。IDはTaC2Zのガンパックに合わせて書き換えてOK
-    private record Weapon(String gun, String ammo, int mag) {}
-
-    private static final List<Weapon> WEAPONS = List.of(
-            new Weapon("tacz:ak47", "tacz:762x39", 30),
-            new Weapon("tacz:m4a1", "tacz:556x45", 30),
-            new Weapon("tacz:hk_mp5a5", "tacz:9mm", 30),
-            new Weapon("tacz:glock_17", "tacz:9mm", 17),
-            new Weapon("tacz:deagle_golden", "tacz:50ae", 7),
-            new Weapon("tacz:m870", "tacz:12g", 8)
-    );
-
-    private static final Item[] ARMOR_LOOT = {
-            Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS,
-            Items.DIAMOND_CHESTPLATE, Items.CHAINMAIL_HELMET
-    };
 
     public static boolean give(ServerPlayer p, String name) {
         switch (name) {
@@ -60,12 +46,30 @@ public final class Kits {
 
     public static List<ItemStack> randomLoot(RandomSource r) {
         List<ItemStack> out = new ArrayList<>();
-        Weapon w = WEAPONS.get(r.nextInt(WEAPONS.size()));
-        out.add(gun(w.gun(), w.mag()));
+        LootConfig.Weapon w = LootConfig.pick(r);
+        ItemStack g = gun(w.gun(), w.mag());
+        if (!g.isEmpty()) {
+            CompoundTag display = g.getOrCreateTagElement("display");
+            ListTag lore = new ListTag();
+            lore.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(LootConfig.TIER_NAME[w.tier()]))));
+            display.put("Lore", lore);
+        }
+        out.add(g);
         out.add(ammo(w.ammo(), 30 + r.nextInt(35)));
-        if (r.nextInt(3) == 0) out.add(new ItemStack(ARMOR_LOOT[r.nextInt(ARMOR_LOOT.length)]));
-        if (r.nextInt(2) == 0) out.add(new ItemStack(Items.GOLDEN_APPLE, 1 + r.nextInt(2)));
+        int extra = 1 + (r.nextInt(4) == 0 ? 1 : 0);
+        for (int i = 0; i < extra; i++) out.add(randomSupply(r));
         return out;
+    }
+
+    /** 回復・シールド・グレネードのどれか */
+    private static ItemStack randomSupply(RandomSource r) {
+        int roll = r.nextInt(100);
+        if (roll < 30) return new ItemStack(ModItems.BANDAGE.get(), 2 + r.nextInt(3));
+        if (roll < 55) return new ItemStack(ModItems.SHIELD_SMALL.get(), 1 + r.nextInt(2));
+        if (roll < 68) return new ItemStack(ModItems.SHIELD_BIG.get(), 1);
+        if (roll < 76) return new ItemStack(ModItems.MEDKIT.get(), 1);
+        if (roll < 81) return new ItemStack(ModItems.SLURP.get(), 1);
+        return new ItemStack(ModItems.GRENADE.get(), 1 + r.nextInt(2));
     }
 
     /** チェストにランダムなルートを入れる */

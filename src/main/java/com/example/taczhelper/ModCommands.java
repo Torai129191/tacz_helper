@@ -43,9 +43,12 @@ public final class ModCommands {
                 }))
                 .then(Commands.literal("menu").executes(c -> {
                     ServerPlayer sp = c.getSource().getPlayerOrException();
-                    SettingsMenu.open(sp, sp.blockPosition());
+                    Net.openSettings(sp, sp.blockPosition());
                     return 1;
                 }))
+                .then(Commands.literal("island")
+                        .then(Commands.literal("big").executes(c -> buildIsland(c.getSource(), 130)))
+                        .then(Commands.literal("small").executes(c -> buildIsland(c.getSource(), 70))))
                 .then(Commands.literal("stop").executes(c -> {
                     GameManager.stop(c.getSource().getServer());
                     return 1;
@@ -53,10 +56,21 @@ public final class ModCommands {
                 .then(Commands.literal("protect")
                         .then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
                             boolean on = BoolArgumentType.getBool(c, "on");
-                            GameData.get(c.getSource().getServer()).setValue(Setting.PROTECT, on ? 1 : 0);
+                            GameData gd = GameData.get(c.getSource().getServer());
+                            gd.config().protect = on;
+                            gd.touch();
                             c.getSource().sendSuccess(() -> Component.literal("ブロック保護: " + (on ? "ON" : "OFF")), true);
                             return 1;
                         }))));
+    }
+
+    /** いまいる場所の60ブロック上空に、浮かぶ島を作る */
+    private static int buildIsland(CommandSourceStack src, int radius) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer sp = src.getPlayerOrException();
+        BlockPos p = sp.blockPosition();
+        int y = Math.min(p.getY() + 60, 225);
+        IslandBuilder.start(src.getLevel(), new BlockPos(p.getX(), y, p.getZ()), radius);
+        return 1;
     }
 
     private static int kit(CommandSourceStack src, String name, Collection<ServerPlayer> targets) {

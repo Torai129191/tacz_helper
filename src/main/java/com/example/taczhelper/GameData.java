@@ -8,56 +8,56 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.HashSet;
 import java.util.Set;
 
+/** ワールドに保存されるデータ（設定・スポーン地点・ルート地点・島） */
 public class GameData extends SavedData {
     public final Set<BlockPos> spawnPoints = new HashSet<>();
     public final Set<BlockPos> lootPoints = new HashSet<>();
-    private final int[] idx = new int[Setting.values().length];
-    private int current = 0;
+    private final GameConfig config = new GameConfig();
+    private BlockPos islandCenter = null;
+    private int islandRadius = 0;
 
     public static GameData get(MinecraftServer server) {
         return server.overworld().getDataStorage()
                 .computeIfAbsent(GameData::load, GameData::new, "taczhelper_game");
     }
 
-    public int value(Setting s) {
-        return s.values[idx[s.ordinal()]];
+    public GameConfig config() {
+        return config;
     }
 
-    public void setValue(Setting s, int v) {
-        for (int i = 0; i < s.values.length; i++) {
-            if (s.values[i] == v) idx[s.ordinal()] = i;
-        }
+    /** 設定を書き換えたら呼ぶ（保存される） */
+    public void touch() {
+        config.clampAll();
         setDirty();
     }
 
-    /** dir=+1で次の値、-1で前の値 */
-    public void shift(Setting s, int dir) {
-        int i = s.ordinal();
-        int n = s.values.length;
-        idx[i] = ((idx[i] + dir) % n + n) % n;
+    public void setIsland(BlockPos center, int radius) {
+        this.islandCenter = center.immutable();
+        this.islandRadius = radius;
         setDirty();
     }
 
-    public void nextSetting() {
-        current = (current + 1) % Setting.values().length;
+    public boolean hasIsland() {
+        return islandCenter != null && islandRadius > 0;
     }
 
-    public void cycleCurrent() {
-        Setting s = Setting.values()[current];
-        idx[current] = (idx[current] + 1) % s.values.length;
-        setDirty();
+    public BlockPos islandCenter() {
+        return islandCenter;
     }
 
-    public String describeCurrent() {
-        Setting s = Setting.values()[current];
-        return "§6[" + s.label + "] §f" + s.display(value(s)) + " §7(右クリック:値変更 / Shift+右クリック:項目切替)";
+    public int islandRadius() {
+        return islandRadius;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("spawn", spawnPoints.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("loot", lootPoints.stream().mapToLong(BlockPos::asLong).toArray());
-        tag.putIntArray("settings", idx);
+        tag.put("config", config.toTag());
+        if (hasIsland()) {
+            tag.putLong("islandPos", islandCenter.asLong());
+            tag.putInt("islandR", islandRadius);
+        }
         return tag;
     }
 
@@ -65,9 +65,10 @@ public class GameData extends SavedData {
         GameData d = new GameData();
         for (long l : tag.getLongArray("spawn")) d.spawnPoints.add(BlockPos.of(l));
         for (long l : tag.getLongArray("loot")) d.lootPoints.add(BlockPos.of(l));
-        int[] saved = tag.getIntArray("settings");
-        for (int i = 0; i < Math.min(saved.length, d.idx.length); i++) {
-            d.idx[i] = Math.max(0, Math.min(saved[i], Setting.values()[i].values.length - 1));
+        if (tag.contains("config")) d.config.fromTag(tag.getCompound("config"));
+        if (tag.contains("islandPos")) {
+            d.islandCenter = BlockPos.of(tag.getLong("islandPos"));
+            d.islandRadius = tag.getInt("islandR");
         }
         return d;
     }

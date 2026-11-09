@@ -19,11 +19,8 @@ public final class Blueprints {
         void ladder(int x, int y, int z, int dir);
         /** ルート入りチェスト。dir = チェストの正面 */
         void chest(int x, int y, int z, int dir);
-        /** オリジナル仕掛けブロック。kind は JUMP / SPEED / CHECK / GOAL / CRUMBLE / HEAL */
-        void gimmick(int x, int y, int z, int kind);
     }
 
-    public static final int JUMP = 0, SPEED = 1, CHECK = 2, GOAL = 3, CRUMBLE = 4, HEAL = 5;
 
     public enum Palette {
         OAK("オーク", Blocks.OAK_PLANKS, Blocks.OAK_LOG, Blocks.SPRUCE_PLANKS, Blocks.OAK_STAIRS, Blocks.OAK_SLAB, Blocks.GLASS, Blocks.GLOWSTONE),
@@ -85,16 +82,6 @@ public final class Blueprints {
             int m = ordinal() % 3;
             return m == 0 ? Blocks.CHERRY_LEAVES : (m == 1 ? Blocks.OAK_LEAVES : Blocks.AZALEA_LEAVES);
         }
-
-        /** アイコンの色（壁ブロックの地図色を少し明るくしたもの） */
-        public int color() {
-            int c = wall.defaultMapColor().col;
-            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-            r = Math.min(255, (int) (r * 0.75 + 64));
-            g = Math.min(255, (int) (g * 0.75 + 64));
-            b = Math.min(255, (int) (b * 0.75 + 64));
-            return (r << 16) | (g << 8) | b;
-        }
     }
 
     public enum Shape {
@@ -128,12 +115,6 @@ public final class Blueprints {
         MARKET("屋台市場", "しましまテントの屋台が8つ並ぶ市場"),
         GARDEN("庭園", "花畑と池と噴水のある庭園"),
         SHRINE("神社", "鳥居の参道と本殿。賽銭チェスト入り"),
-        PK_STEPS("アスレ：空中ステップ", "空中の足場を登っていくアスレ。チェックポイントとゴール付き"),
-        PK_JUMP("アスレ：ジャンプ台島", "ジャンプ台で島から島へ飛び移るアスレ"),
-        PK_DASH("アスレ：ダッシュ", "ダッシュ台で大きな穴を飛び越えるアスレ"),
-        PK_CRUMBLE("アスレ：崩れる足場", "踏むと崩れる足場の橋。下はスライムのネット"),
-        PK_SPIRAL("アスレ：らせん", "塔のまわりをぐるぐる登るアスレ。下はスライム"),
-        PK_ICE("アスレ：氷の島", "つるつる氷の島を渡るアスレ。下はスライム"),
         TOWN("町", "鳥居の入口、噴水広場、家8軒、塔、城まである大きな町"),
         VILLAGE("村", "コテージとキノコ、風車、市場、庭園、神社のある村"),
         FORTRESS("要塞", "外壁と四隅の塔、本丸、掩体と高台のある大きな要塞");
@@ -179,12 +160,6 @@ public final class Blueprints {
             case MARKET -> market(c, p);
             case GARDEN -> garden(c, p);
             case SHRINE -> shrine(c, p);
-            case PK_STEPS -> pkSteps(c, p);
-            case PK_JUMP -> pkJump(c, p);
-            case PK_DASH -> pkDash(c, p);
-            case PK_CRUMBLE -> pkCrumble(c, p);
-            case PK_SPIRAL -> pkSpiral(c, p);
-            case PK_ICE -> pkIce(c, p);
             case TOWN -> town(c, p);
             case VILLAGE -> village(c, p);
             case FORTRESS -> fortress(c, p);
@@ -263,7 +238,6 @@ public final class Blueprints {
         public void slab(int x, int y, int z, Block b, boolean top) { p.slab(tx(x, z), y, tz(x, z), b, top); }
         public void ladder(int x, int y, int z, int dir) { p.ladder(tx(x, z), y, tz(x, z), (dir + rot) & 3); }
         public void chest(int x, int y, int z, int dir) { p.chest(tx(x, z), y, tz(x, z), (dir + rot) & 3); }
-        public void gimmick(int x, int y, int z, int kind) { p.gimmick(tx(x, z), y, tz(x, z), kind); }
     }
 
     /** dx, dz だけずらし、rot回(90度ずつ)回して置く */
@@ -1089,152 +1063,6 @@ public final class Blueprints {
         p.chest(0, 1, 8, 2);
         p.chest(-2, 1, 1, 2);
         p.set(2, 1, 1, Blocks.POTTED_CORNFLOWER);
-    }
-
-    // ================= アスレ 31〜36 =================
-
-    /** ゴール台（5x5）とゴールブロック */
-    private static void goalPad(Palette c, Placer p, int cx, int y, int z) {
-        fill(p, cx - 2, y, z, cx + 2, y, z + 4, c.floor);
-        p.gimmick(cx, y, z + 2, GOAL);
-        for (int sx : new int[]{-2, 2}) {
-            fill(p, cx + sx, y + 1, z, cx + sx, y + 2, z, c.frame);
-            p.set(cx + sx, y + 3, z, c.light);
-            fill(p, cx + sx, y + 1, z + 4, cx + sx, y + 2, z + 4, c.frame);
-            p.set(cx + sx, y + 3, z + 4, c.light);
-        }
-    }
-
-    private static void pkSteps(Palette c, Placer p) {
-        fill(p, -2, -1, -2, 2, -1, 2, c.floor);
-        p.gimmick(0, -1, 0, CHECK);
-        int n = 24;
-        for (int i = 0; i < n; i++) {
-            int m = i % 4;
-            int x = (m == 1) ? 2 : (m == 3 ? -2 : 0);
-            int z = 4 + 3 * i;
-            int y = -1 + (i + 1) / 2;
-            if (i % 5 == 4) {
-                p.set(x, y, z, c.frame);
-            } else {
-                fill(p, x - 1, y, z, x, y, z + 1, c.wall);
-                p.set(x, y, z, c.frame);
-            }
-            p.set(x, y - 1, z, c.light);
-            if (i % 6 == 5) p.gimmick(x, y, z, CHECK);
-        }
-        goalPad(c, p, 0, -1 + n / 2, 4 + 3 * n);
-    }
-
-    private static void pkJump(Palette c, Placer p) {
-        fill(p, -3, -1, -3, 3, -1, 3, c.floor);
-        p.gimmick(0, -1, 0, CHECK);
-        int n = 8;
-        for (int i = 0; i < n; i++) {
-            int ox = (i % 2 == 0) ? 0 : (i % 4 == 1 ? 3 : -3);
-            int z = 9 + 10 * i;
-            int y = -1 + 2 * (i + 1);
-            fill(p, ox - 2, y, z, ox + 2, y, z + 4, c.floor);
-            for (int x = ox - 2; x <= ox + 2; x++) {
-                p.set(x, y, z, c.frame);
-                p.set(x, y, z + 4, c.frame);
-            }
-            p.set(ox, y - 1, z + 2, c.light);
-            p.gimmick(ox, y, z, CHECK);
-            p.gimmick(ox, y, z + 4, JUMP);
-        }
-        // 最初の島へ行くジャンプ台
-        p.gimmick(0, -1, 3, JUMP);
-        // ゴール
-        int zg = 9 + 10 * n;
-        goalPad(c, p, 0, -1 + 2 * (n + 1), zg);
-    }
-
-    private static void pkDash(Palette c, Placer p) {
-        // 先に穴を掘る（落ちたらスライムで跳ね返る）
-        fill(p, -4, -5, 4, 4, -1, 9 + 9 * 8 + 5, AIR);
-        fill(p, -4, -6, 4, 4, -6, 9 + 9 * 8 + 5, Blocks.SLIME_BLOCK);
-        fill(p, -3, -1, -3, 3, -1, 3, c.floor);
-        p.gimmick(0, -1, 0, CHECK);
-        p.gimmick(0, -1, 3, SPEED);
-        int n = 8;
-        for (int i = 0; i < n; i++) {
-            int z = 9 + 9 * i;
-            fill(p, -1, -1, z, 1, -1, z + 2, c.wall);
-            for (int x : new int[]{-1, 1}) p.set(x, -1, z + 1, c.frame);
-            p.set(0, -2, z + 1, c.light);
-            if (i % 3 == 2) p.gimmick(0, -1, z, CHECK);
-            p.gimmick(0, -1, z + 2, SPEED);
-        }
-        goalPad(c, p, 0, -1, 9 + 9 * n);
-    }
-
-    private static void startTower(Palette c, Placer p, int y) {
-        fill(p, 0, -1, -3, 0, y - 1, -3, c.frame);
-        fill(p, -2, y, -3, 2, y, 1, c.floor);
-        for (int k = 0; k <= y; k++) p.ladder(0, k, -4, 2);
-        p.gimmick(0, y, 0, CHECK);
-        p.set(-2, y + 1, -3, c.light);
-        p.set(2, y + 1, -3, c.light);
-    }
-
-    private static void pkCrumble(Palette c, Placer p) {
-        int y = 8;
-        startTower(c, p, y);
-        int len = 32;
-        for (int z = 2; z <= len; z++)
-            for (int x = -1; x <= 1; x++) {
-                boolean hole = (z % 4 == 2) && (x == ((z / 4) % 3) - 1) && z % 10 != 0;
-                if (z % 10 == 0) {
-                    p.set(x, y, z, c.floor);
-                    if (x == 0) p.gimmick(0, y, z, CHECK);
-                } else if (!hole) {
-                    p.gimmick(x, y, z, CRUMBLE);
-                }
-            }
-        for (int z : new int[]{10, 20, 30}) {
-            fill(p, 0, -1, z, 0, y - 1, z, c.frame);
-            p.set(-1, y + 1, z, Blocks.LANTERN);
-            p.set(1, y + 1, z, Blocks.LANTERN);
-        }
-        goalPad(c, p, 0, y, len + 1);
-        fill(p, -3, -1, -4, 3, -1, len + 7, Blocks.SLIME_BLOCK);
-        fill(p, 0, -1, -3, 0, -1, -3, c.frame);
-    }
-
-    private static void pkSpiral(Palette c, Placer p) {
-        // 中心 (0, 6)
-        cyl(p, 0, 6, -1, 8.0, -1, -1, Blocks.SLIME_BLOCK);
-        cyl(p, 0, 6, -1, 1.2, -1, 22, c.frame);
-        for (int i = 0; i < 24; i++) {
-            double a = i * 0.7;
-            int x = (int) Math.round(4.2 * Math.cos(a));
-            int z = 6 + (int) Math.round(4.2 * Math.sin(a));
-            int y = i - 1;
-            fill(p, x, y, z, x + 1, y, z + 1, c.wall);
-            p.set(x, y, z, c.frame);
-            p.set(x, y - 1, z, c.light);
-            if (i % 8 == 7) p.gimmick(x, y, z, CHECK);
-        }
-        cyl(p, 0, 6, -1, 3.0, 23, 23, c.floor);
-        p.gimmick(0, 23, 9, GOAL);
-        p.set(0, 24, 6, c.light);
-    }
-
-    private static void pkIce(Palette c, Placer p) {
-        int y = 6;
-        startTower(c, p, y);
-        int n = 10;
-        for (int i = 0; i < n; i++) {
-            int ox = (i % 2 == 0) ? -2 : 2;
-            int z = 5 + 5 * i;
-            fill(p, ox - 1, y, z, ox + 1, y, z + 2, Blocks.BLUE_ICE);
-            p.set(ox, y - 1, z + 1, c.light);
-            if (i % 3 == 2) p.gimmick(ox, y, z + 1, CHECK);
-        }
-        goalPad(c, p, 0, y, 5 + 5 * n);
-        fill(p, -6, -1, -4, 6, -1, 5 + 5 * n + 6, Blocks.SLIME_BLOCK);
-        fill(p, 0, -1, -3, 0, -1, -3, c.frame);
     }
 
     // ================= 町サイズ 37〜39 =================

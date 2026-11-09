@@ -13,7 +13,7 @@ public final class ProtectionHandler {
 
     private static boolean protectOn(LevelAccessor level) {
         if (level.isClientSide() || level.getServer() == null) return false;
-        return GameData.get(level.getServer()).value(Setting.PROTECT) == 1;
+        return GameData.get(level.getServer()).config().protect;
     }
 
     /** クリエイティブのOPだけは建築できる */

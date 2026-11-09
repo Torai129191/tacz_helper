@@ -18,5 +18,12 @@ public final class ModEntities {
                     .fireImmune()
                     .build("battle_bus"));
 
+    public static final RegistryObject<EntityType<GrenadeEntity>> GRENADE = ENTITIES.register("grenade",
+            () -> EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build("grenade"));
+
     private ModEntities() {}
 }

@@ -5,25 +5,27 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-import java.util.ArrayList;
-import java.util.List;
 
-/** 建築ボトル 10種類の建物 x 10種類の素材 = 100個 */
+/** 回復・シールド・グレネード */
 public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, TaczHelper.MODID);
 
-    public static final List<RegistryObject<Item>> BOTTLES = new ArrayList<>();
 
-    static {
-        for (Blueprints.Shape s : Blueprints.Shape.values()) {
-            for (Blueprints.Palette c : Blueprints.Palette.values()) {
-                String id = "bottle_" + s.name().toLowerCase() + "_" + c.name().toLowerCase();
-                BOTTLES.add(ITEMS.register(id,
-                        () -> new BuildBottleItem(new Item.Properties().stacksTo(16), s, c)));
-            }
-        }
-    }
+
+    public static final RegistryObject<Item> BANDAGE = ITEMS.register("bandage",
+            () -> new HealItem(new Item.Properties().stacksTo(16), HealItem.Kind.BANDAGE));
+    public static final RegistryObject<Item> MEDKIT = ITEMS.register("medkit",
+            () -> new HealItem(new Item.Properties().stacksTo(4), HealItem.Kind.MEDKIT));
+    public static final RegistryObject<Item> SHIELD_SMALL = ITEMS.register("shield_small",
+            () -> new HealItem(new Item.Properties().stacksTo(8), HealItem.Kind.SHIELD_SMALL));
+    public static final RegistryObject<Item> SHIELD_BIG = ITEMS.register("shield_big",
+            () -> new HealItem(new Item.Properties().stacksTo(4), HealItem.Kind.SHIELD_BIG));
+    public static final RegistryObject<Item> SLURP = ITEMS.register("slurp",
+            () -> new HealItem(new Item.Properties().stacksTo(4), HealItem.Kind.SLURP));
+    public static final RegistryObject<Item> GRENADE = ITEMS.register("grenade",
+            () -> new GrenadeItem(new Item.Properties().stacksTo(8)));
+
 
     private ModItems() {}
 }
